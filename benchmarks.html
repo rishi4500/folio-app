@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Folio Benchmarks: Folio vs Safari</title>
+<meta name="description" content="How we measured Folio against Safari, with every result, including the ones where Folio is not faster.">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<header>
+  <img src="icon.png" alt="">
+  <a href="./">Folio</a>
+  <nav>
+    <a href="support.html">Support</a>
+    <a href="privacy.html">Privacy</a>
+    <a href="benchmarks.html" aria-current="page">Benchmarks</a>
+  </nav>
+</header>
+<h1>Folio vs Safari: benchmark report</h1>
+<p class="date">Test runs: November 29, 2026</p>
+<p class="lede">The App Store page for Folio says "Faster than Safari". This page shows the tests behind that statement, how we ran them, and every result. Some results show Folio at parity with Safari, and some show Folio slower.</p>
+
+<section class="card tldr summary" aria-label="Summary">
+<p class="kicker">SUMMARY</p>
+<p class="big"><b>Three results from the App Store page, and their limits.</b></p>
+<div class="headline">
+  <p class="figure">3.5×</p>
+  <div>
+    <p><b>Open the app to a website</b><br>Median time from the launch command to the first paint of the page: Folio 0.82 s, Safari 2.91 s. Four test pages, 10 cold runs per page for each browser.</p>
+    <p class="caveat">Limit: the test launches each browser with a different command. A second test that opens both apps in the same way found a much smaller difference (4.08 s vs 4.48 s, about 1.1×, 5 runs, earlier build). See <a href="#launch">Launch and new tab</a>.</p>
+  </div>
+</div>
+<div class="headline">
+  <p class="figure">3.4×</p>
+  <div>
+    <p><b>Open a link in a new tab</b><br>Median time from a tap on a link to the first frame of the new tab. Folio: 47 ms. Safari: 159.5 ms. 8 runs for each browser.</p>
+    <p class="caveat">Limit: a different AI coding agent ran this test during development, on an earlier Folio build. We did not run it again for the final check.</p>
+  </div>
+</div>
+<div class="headline">
+  <p class="figure">1.6×</p>
+  <div>
+    <p><b>Load big, busy pages</b><br>Heavy test page, cold, 20 runs for each browser. Median load event: Folio 64.0 ms, Safari 102.5 ms. Median DOMContentLoaded: Folio 62.5 ms, Safari 101.5 ms.</p>
+    <p class="caveat">Limit: first paint on the same page was only 1.1× faster (52.5 ms vs 58.0 ms). Warm loads of the heavy page are at parity.</p>
+  </div>
+</div>
+<p class="rest"><b>Other results.</b> Warm page loads differ by 3 ms or less. The JavaScript benchmark scores are equal within their error ranges. All tests ran on an iPhone Duo simulator on a Mac, not on a physical phone.</p>
+</section>
+
+<h2 id="method">Method</h2>
+<h3>Environment</h3>
+<ul>
+  <li><b>Device:</b> iPhone Duo <b>simulator</b>, iOS 27.2, on one Mac. This is not a physical phone. We unfolded the simulator to 180 degrees for all tests.</li>
+  <li><b>Folio:</b> Release build, installed on the simulator.</li>
+  <li><b>Safari:</b> the Safari app of the iOS 27.2 simulator. We turned on Request Desktop Website for all websites, because Folio always shows desktop websites.</li>
+  <li><b>Server:</b> a small HTTP server on the same Mac, at the loopback address 127.0.0.1. Both browsers loaded the same pages from it. The tests used no internet connection.</li>
+  <li><b>User agent:</b> both browsers sent the same desktop user agent string (Macintosh, Version/27.2 Safari/605.1.15).</li>
+</ul>
+<p>The two browsers did not show the same window size. Inside the test pages, Safari reported a viewport of 1280 × 723 CSS pixels. Folio reported 1441 × 1014 CSS pixels, about 58% more area. Folio also reports a fine pointer that can hover, and Safari does not. Thus Folio lays out and paints a larger page area in every test.</p>
+
+<h3>Test pages</h3>
+<ul>
+  <li><b>light:</b> a short desktop text page.</li>
+  <li><b>heavy:</b> a desktop dashboard with about 2,800 elements, 30 images, 2 web fonts, and 120 CSS rules with hover states. Four scripts query the page and add 480 elements.</li>
+  <li><b>gallery:</b> a grid of 60 images.</li>
+  <li><b>article:</b> a long article, about 26,000 pixels tall, with 13 figures and web fonts.</li>
+</ul>
+
+<h3>Cold and warm runs</h3>
+<p><b>Cold run.</b> The test script stops the browser, waits 0.25 s, and records the launch time on the server. Then it opens the test page, which launches the browser from zero. The server sends the page and all its files with <code>Cache-Control: no-store</code> and unique URLs, so the browser cannot use its HTTP cache. The script does not restart the simulator between runs. Safari and Folio runs alternate, one Safari run and then one Folio run, to cancel slow changes on the Mac.</p>
+<p><b>Launch command.</b> The script opens Safari with <code>simctl openurl</code>, which sends the URL through iOS to Safari. It launches Folio with <code>simctl launch</code> and a launch setting that makes the test URL the home page and removes saved tabs. The script does not remove saved tabs in Safari. This difference matters for the 3.5× result. See <a href="#limits">Limitations</a>.</p>
+<p><b>Warm run.</b> The browser stays open on one tab. It loads the page once without measurement. Then it loads the page 10 more times in the same tab (20 times in the heavy-page run). The files are cacheable for one hour, so later loads can come from the cache.</p>
+
+<h3>Measurements</h3>
+<ul>
+  <li><b>First paint (FCP):</b> the first-contentful-paint time from the browser's Paint Timing API, in milliseconds from the beginning of navigation.</li>
+  <li><b>DOMContentLoaded (DCL)</b> and <b>load:</b> the end times of these two events, from the Navigation Timing API.</li>
+  <li><b>Launch to first paint:</b> the time from the launch time on the server to the first paint. This time includes the app launch, the URL handoff, the page request, and the first paint. It applies to cold runs only. The simulator and the server use the same Mac clock.</li>
+  <li><b>Scroll:</b> after the load, a script scrolls the page on each animation frame for 800 ms (1,200 ms for the article). It counts frames and the gaps between them. A "jank frame" is a gap longer than 20.5 ms. This is a scripted scroll, not a finger scroll. The simulator draws at 60 Hz, and the count method gives a ceiling of about 61 to 62 frames per second.</li>
+  <li><b>JavaScript engines:</b> Speedometer 3.1 and JetStream 2.2, served from the same local server. Each browser ran each benchmark once per test session. We ran four sessions.</li>
+</ul>
+<p>The tables show the median (p50) and the 90th percentile (p90) of each set of runs, and the number of runs (n). The in-page timers give whole milliseconds, so differences of 1 or 2 ms are close to the timer resolution. In the "Faster" and "Smoother" columns, "Tie" means equal medians.</p>
+
+<h2 id="results">Results</h2>
+
+<h3 id="cold">Cold page loads</h3>
+<p>Final run, n = 10 for each browser and page. Times in milliseconds. Lower is better.</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Page</th><th>Measure</th><th class="num">Safari p50 / p90</th><th class="num">Folio p50 / p90</th><th class="num">Folio − Safari (p50)</th><th>Faster</th></tr></thead>
+<tbody>
+<tr><td>light</td><td>Launch to first paint</td><td class="num">2,821.2 / 2,861.0</td><td class="num">802.1 / 810.6</td><td class="num">−2,019.1</td><td>Folio</td></tr>
+<tr><td>light</td><td>First paint</td><td class="num">11.0 / 12.3</td><td class="num">10.0 / 10.0</td><td class="num">−1.0</td><td>Folio</td></tr>
+<tr><td>light</td><td>DOMContentLoaded</td><td class="num">11.0 / 12.3</td><td class="num">10.0 / 10.0</td><td class="num">−1.0</td><td>Folio</td></tr>
+<tr><td>light</td><td>Load</td><td class="num">14.0 / 14.4</td><td class="num">12.0 / 12.0</td><td class="num">−2.0</td><td>Folio</td></tr>
+<tr><td>heavy</td><td>Launch to first paint</td><td class="num">2,908.9 / 2,927.1</td><td class="num">833.3 / 842.1</td><td class="num">−2,075.6</td><td>Folio</td></tr>
+<tr><td>heavy</td><td>First paint</td><td class="num">57.5 / 80.2</td><td class="num">40.0 / 52.4</td><td class="num">−17.5</td><td>Folio</td></tr>
+<tr><td>heavy</td><td>DOMContentLoaded</td><td class="num">94.0 / 113.4</td><td class="num">45.0 / 62.1</td><td class="num">−49.0</td><td>Folio</td></tr>
+<tr><td>heavy</td><td>Load</td><td class="num">98.5 / 114.3</td><td class="num">62.0 / 63.1</td><td class="num">−36.5</td><td>Folio</td></tr>
+<tr><td>gallery</td><td>Launch to first paint</td><td class="num">2,934.2 / 3,018.6</td><td class="num">817.1 / 841.3</td><td class="num">−2,117.2</td><td>Folio</td></tr>
+<tr><td>gallery</td><td>First paint</td><td class="num">54.5 / 60.1</td><td class="num">22.5 / 34.0</td><td class="num">−32.0</td><td>Folio</td></tr>
+<tr><td>gallery</td><td>DOMContentLoaded</td><td class="num">15.0 / 16.0</td><td class="num">12.0 / 13.0</td><td class="num">−3.0</td><td>Folio</td></tr>
+<tr><td>gallery</td><td>Load</td><td class="num">103.5 / 106.2</td><td class="num">88.0 / 92.6</td><td class="num">−15.5</td><td>Folio</td></tr>
+<tr><td>article</td><td>Launch to first paint</td><td class="num">2,924.8 / 3,015.4</td><td class="num">821.9 / 832.7</td><td class="num">−2,102.9</td><td>Folio</td></tr>
+<tr><td>article</td><td>First paint</td><td class="num">40.5 / 43.0</td><td class="num">35.0 / 36.0</td><td class="num">−5.5</td><td>Folio</td></tr>
+<tr><td>article</td><td>DOMContentLoaded</td><td class="num">14.0 / 14.0</td><td class="num">12.0 / 12.0</td><td class="num">−2.0</td><td>Folio</td></tr>
+<tr><td>article</td><td>Load</td><td class="num">47.0 / 81.1</td><td class="num">38.0 / 38.1</td><td class="num">−9.0</td><td>Folio</td></tr>
+</tbody>
+</table>
+</div>
+<p><b>Source of the 3.5× figure.</b> Over all 40 cold runs (4 pages × 10 runs), the median launch to first paint was 818.4 ms for Folio. For Safari, it was 2,909.7 ms. The ratio is 3.56. Per page, the ratio was 3.49 to 3.59. Folio's 40 runs were between 779 ms and 855 ms. Safari's 40 runs were between 2,776 ms and 3,066 ms.</p>
+
+<p id="heavy20"><b>Heavy page, second run with 20 runs.</b> We ran the heavy page again with n = 20 for each browser. This run is the source of the 1.6× figure.</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Measure (cold, heavy)</th><th class="num">Safari p50 / p90</th><th class="num">Folio p50 / p90</th><th class="num">Folio − Safari (p50)</th><th class="num">Safari ÷ Folio (p50)</th></tr></thead>
+<tbody>
+<tr><td>Launch to first paint</td><td class="num">2,940.7 / 2,970.1</td><td class="num">843.7 / 854.4</td><td class="num">−2,097.0</td><td class="num">3.49</td></tr>
+<tr><td>Launch to load</td><td class="num">2,977.5 / 3,008.2</td><td class="num">857.8 / 864.3</td><td class="num">−2,119.7</td><td class="num">3.47</td></tr>
+<tr><td>First paint</td><td class="num">58.0 / 74.1</td><td class="num">52.5 / 57.1</td><td class="num">−5.5</td><td class="num">1.10</td></tr>
+<tr><td>DOMContentLoaded</td><td class="num">101.5 / 110.5</td><td class="num">62.5 / 65.1</td><td class="num">−39.0</td><td class="num">1.62</td></tr>
+<tr><td>Load</td><td class="num">102.5 / 111.5</td><td class="num">64.0 / 66.1</td><td class="num">−38.5</td><td class="num">1.60</td></tr>
+</tbody>
+</table>
+</div>
+<p>In the 10-run session, the heavy-page first paint was 1.44× faster in Folio (40.0 ms vs 57.5 ms). In the 20-run session, it was only 1.10× faster. We use the 20-run session for the claim, because it has more runs.</p>
+
+<h3 id="warm">Warm page loads</h3>
+<p>Times in milliseconds. Lower is better. DOMContentLoaded was equal to first paint in all warm medians, so the table does not show it.</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Page (n)</th><th>Measure</th><th class="num">Safari p50 / p90</th><th class="num">Folio p50 / p90</th><th class="num">Folio − Safari (p50)</th><th>Faster</th></tr></thead>
+<tbody>
+<tr><td>light (10)</td><td>First paint</td><td class="num">7.0 / 10.0</td><td class="num">5.0 / 7.2</td><td class="num">−2.0</td><td>Folio</td></tr>
+<tr><td>light (10)</td><td>Load</td><td class="num">7.0 / 10.0</td><td class="num">6.0 / 8.1</td><td class="num">−1.0</td><td>Folio</td></tr>
+<tr class="slower"><td>heavy (10)</td><td>First paint</td><td class="num">11.0 / 15.1</td><td class="num">12.5 / 16.0</td><td class="num">+1.5</td><td>Safari</td></tr>
+<tr class="slower"><td>heavy (10)</td><td>Load</td><td class="num">16.0 / 21.1</td><td class="num">18.0 / 21.1</td><td class="num">+2.0</td><td>Safari</td></tr>
+<tr><td>heavy (20)</td><td>First paint</td><td class="num">11.5 / 14.2</td><td class="num">10.0 / 15.1</td><td class="num">−1.5</td><td>Folio</td></tr>
+<tr><td>heavy (20)</td><td>Load</td><td class="num">16.5 / 20.2</td><td class="num">14.0 / 20.2</td><td class="num">−2.5</td><td>Folio</td></tr>
+<tr><td>gallery (10)</td><td>First paint</td><td class="num">8.5 / 11.1</td><td class="num">5.5 / 10.7</td><td class="num">−3.0</td><td>Folio</td></tr>
+<tr><td>gallery (10)</td><td>Load</td><td class="num">9.5 / 12.1</td><td class="num">6.5 / 11.7</td><td class="num">−3.0</td><td>Folio</td></tr>
+<tr><td>article (10)</td><td>First paint</td><td class="num">8.0 / 11.1</td><td class="num">7.0 / 10.7</td><td class="num">−1.0</td><td>Folio</td></tr>
+<tr><td>article (10)</td><td>Load</td><td class="num">9.0 / 13.1</td><td class="num">8.0 / 12.6</td><td class="num">−1.0</td><td>Folio</td></tr>
+</tbody>
+</table>
+</div>
+<p>Warm loads are fast in both browsers, and the differences are 3 ms or less. On the heavy page, Safari was faster in the 10-run session and Folio was faster in the 20-run session. The p90 values overlap. We think that warm loads of the heavy page are at parity. We do not claim that Folio is faster on warm loads.</p>
+
+<h3 id="scroll">Scrolling</h3>
+<p>Scripted scroll after the load. Frames per second (fps): higher is better. Jank frames: lower is better. For fps, the p90 is near the best runs. For jank frames, the p90 is near the worst runs.</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Scenario (n)</th><th class="num">Safari fps p50 / p90</th><th class="num">Folio fps p50 / p90</th><th class="num">Safari jank p50 / p90</th><th class="num">Folio jank p50 / p90</th><th>Smoother</th></tr></thead>
+<tbody>
+<tr><td>cold light (10)</td><td class="num">58.1 / 58.9</td><td class="num">61.3 / 61.3</td><td class="num">2 / 4</td><td class="num">0 / 1</td><td>Folio</td></tr>
+<tr><td>cold heavy (10)</td><td class="num">58.5 / 58.8</td><td class="num">62.0 / 62.5</td><td class="num">3 / 4</td><td class="num">0 / 0</td><td>Folio</td></tr>
+<tr><td>cold heavy (20)</td><td class="num">58.7 / 58.8</td><td class="num">61.9 / 62.3</td><td class="num">3 / 4</td><td class="num">0 / 0</td><td>Folio</td></tr>
+<tr><td>cold gallery (10)</td><td class="num">61.3 / 61.3</td><td class="num">61.3 / 61.3</td><td class="num">0 / 1</td><td class="num">0 / 1</td><td>Tie</td></tr>
+<tr><td>cold article (10)</td><td class="num">59.2 / 59.5</td><td class="num">60.9 / 61.2</td><td class="num">2 / 3.1</td><td class="num">0 / 0.1</td><td>Folio</td></tr>
+<tr><td>warm light (10)</td><td class="num">60.3 / 61.3</td><td class="num">61.3 / 61.3</td><td class="num">1 / 1</td><td class="num">0 / 1</td><td>Folio</td></tr>
+<tr class="slower"><td>warm heavy (10)</td><td class="num">61.3 / 61.3</td><td class="num">60.0 / 62.1</td><td class="num">0 / 1</td><td class="num">1 / 3</td><td>Safari</td></tr>
+<tr class="slower"><td>warm heavy (20)</td><td class="num">61.3 / 61.3</td><td class="num">60.9 / 61.3</td><td class="num">0 / 1</td><td class="num">1 / 3.1</td><td>Safari</td></tr>
+<tr><td>warm gallery (10)</td><td class="num">60.3 / 61.3</td><td class="num">61.3 / 61.3</td><td class="num">1 / 1</td><td class="num">0 / 0.1</td><td>Folio</td></tr>
+<tr><td>warm article (10)</td><td class="num">60.0 / 60.8</td><td class="num">60.8 / 60.8</td><td class="num">1 / 1</td><td class="num">0 / 1</td><td>Folio</td></tr>
+</tbody>
+</table>
+</div>
+<p>All scroll results are close to the 60 Hz limit of the simulator. A difference of 3 fps is about 2 or 3 missed frames in 800 milliseconds. Right after a cold load, Folio missed fewer frames than Safari on three of four pages. On the warm heavy page, Safari scrolled slightly more smoothly than Folio in both sessions. The longest single frame gap in a cold run was 200 ms in Safari (one light-page run) and 33 ms in Folio. We do not claim that Folio scrolls faster than Safari.</p>
+
+<h3 id="engines">JavaScript engine benchmarks</h3>
+<p>Scores. Higher is better. Speedometer shows its own error range (±) for each score. JetStream does not show one in this setup.</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Session</th><th class="num">Speedometer 3.1 Safari</th><th class="num">Speedometer 3.1 Folio</th><th class="num">JetStream 2.2 Safari</th><th class="num">JetStream 2.2 Folio</th></tr></thead>
+<tbody>
+<tr><td>Final run</td><td class="num">45.8 ± 2.5</td><td class="num">47.8 ± 2.4</td><td class="num">613.995</td><td class="num">610.085</td></tr>
+<tr><td>Engine run 1</td><td class="num">46.3 ± 2.1</td><td class="num">47.4 ± 2.3</td><td class="num">606.286</td><td class="num">611.592</td></tr>
+<tr><td>Engine run 2</td><td class="num">46.5 ± 2.3</td><td class="num">47.7 ± 2.2</td><td class="num">603.487</td><td class="num">610.193</td></tr>
+<tr><td>Engine run 3</td><td class="num">46.4 ± 2.1</td><td class="num">47.3 ± 2.6</td><td class="num">614.060</td><td class="num">606.808</td></tr>
+<tr class="total"><td>Median of 4</td><td class="num">46.35</td><td class="num">47.55</td><td class="num">610.14</td><td class="num">610.14</td></tr>
+</tbody>
+</table>
+</div>
+<p>Folio uses the WebKit engine of iOS, the same engine that Safari uses. Thus equal engine scores are the expected result. Folio scored higher on Speedometer in all four sessions, by 0.9 to 2.0 points. Each difference is smaller than the error range of a single score. On JetStream, Safari scored higher in two of four sessions, and the medians are equal. We do not claim that Folio runs JavaScript faster than Safari.</p>
+
+<h3 id="launch">Launch and new tab (UI tests)</h3>
+<p>These tests use Xcode UI tests on the same simulator. They control the apps as a user does. A different AI coding agent ran them during development, on November 29, 2026, before the last performance changes to Folio. Its notes say that the test used a Release build. We did not run these tests again for the final check. The test saved only the median and p90 for each scenario, not the single runs.</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Scenario</th><th class="num">n</th><th class="num">Safari p50 / p90</th><th class="num">Folio p50 / p90</th><th class="num">Safari ÷ Folio (p50)</th></tr></thead>
+<tbody>
+<tr><td>New tab: tap a link to the first frame</td><td class="num">8</td><td class="num">159.5 / 172.3 ms</td><td class="num">47.0 / 63.6 ms</td><td class="num">3.39</td></tr>
+<tr><td>Cold open to visible text (session A)</td><td class="num">5</td><td class="num">4,375.4 / 4,551.4 ms</td><td class="num">4,078.5 / 4,280.8 ms</td><td class="num">1.07</td></tr>
+<tr><td>Cold open to visible text (session B)</td><td class="num">5</td><td class="num">4,482.2 / 4,590.0 ms</td><td class="num">4,077.7 / 4,348.4 ms</td><td class="num">1.10</td></tr>
+</tbody>
+</table>
+</div>
+<p><b>New tab.</b> The test page has one link that opens in a new tab. The test taps the link. The link records the clock time at the tap. The new page records the time at its first animation frame and sends the difference to the test. This test is the source of the 3.4× figure. It has only 8 runs per browser, from one session.</p>
+<p><b>Cold open.</b> The test stops each app and opens the same URL in it with the same call. Then it waits until the test framework finds a text on the page. This test includes large overhead from the test framework. The framework sets up a session, waits until the app is idle, and checks for the text about once per second. Thus the absolute times are long, and small differences are not visible.</p>
+<p><b>Two launch tests disagree.</b> The page-timing test found 3.5×, and this UI test found about 1.1×. The two tests launch the apps in different ways, and both have weaknesses. We think that Folio opens a website faster than Safari on this simulator. These tests do not show by how much on equal terms. A test that launches both apps in the same way and has fine timing, on a physical phone, is necessary to check the 3.5× figure.</p>
+<p>The UI test also had a tab-switch scenario. That scenario gave no results, so we do not report it.</p>
+
+<h2 id="limits">Limitations</h2>
+<ul>
+  <li><b>Simulator, not a phone.</b> The simulator runs on the Mac's processor and graphics. Results on a physical iPhone can be different in size, and possibly in direction.</li>
+  <li><b>Local test pages.</b> The pages came from a server on the same Mac. The tests include no real network delay, DNS, TLS, ads, or third-party scripts. Real websites can give different results.</li>
+  <li><b>One machine, one day.</b> All runs used one Mac and one simulator on November 29, 2026. Nobody repeated them on other hardware.</li>
+  <li><b>Small samples.</b> Each result uses 5 to 20 runs per browser. The JavaScript results use 4 sessions.</li>
+  <li><b>Different launch commands.</b> The 3.5× test launches Safari and Folio with different commands, and it removes saved tabs only in Folio. Part of the difference can come from these steps and not from the browsers.</li>
+  <li><b>Different page sizes.</b> Folio lays out a larger viewport than Safari and reports hover and fine-pointer support. Some pages can do different work in each browser.</li>
+  <li><b>Provenance of the 3.4× figure.</b> A different AI coding agent measured it during development, on an earlier build, with 8 runs per browser in one session. We did not run it again for the final check. Only the median and p90 are available.</li>
+  <li><b>Scripted scroll.</b> The scroll test moves the page with a script on each frame. A finger scroll uses a different path in iOS and can give different results.</li>
+  <li><b>Self-measured.</b> The developer of Folio ran these tests. No independent party checked them.</li>
+</ul>
+
+<h2 id="reproduce">How to reproduce</h2>
+<p>The test scripts are part of the Folio development project and are not public. The steps below describe them, so that you can build an equal test.</p>
+<ol class="steps">
+  <li>Install Xcode with the iOS 27.2 simulator. Create an iPhone Duo simulator and unfold it to 180 degrees.</li>
+  <li>Install Folio and open it once. On the simulator, open Safari settings and turn on Request Desktop Website for all websites.</li>
+  <li>On the Mac, run an HTTP server at 127.0.0.1 that serves the four test pages. For cold runs, send every file with <code>Cache-Control: no-store</code> and add a unique query string to each file URL. For warm runs, send the files with <code>Cache-Control: public, max-age=3600</code>.</li>
+  <li>In each test page, add a script that waits for the load event and reads the paint and navigation times. Then it scrolls the page on each animation frame and posts the results to the server.</li>
+  <li>For each cold run, stop the browser with <code>xcrun simctl terminate</code> and wait 0.25 s. Record the launch time on the server, and open the page URL. Alternate Safari and Folio runs. Do 10 runs per page.</li>
+  <li>For warm runs, open the page once without measurement. Then load it 10 times in the same tab. Each page goes to the next URL after it posts its results.</li>
+  <li>Get Speedometer 3.1 and JetStream 2.2 from their public WebKit repositories. Serve them from the same local server, and run each once in each browser.</li>
+  <li>For the new-tab test, write a UI test that opens a page with a link that has <code>target="_blank"</code>. The test taps the link, and the new page reports the time from the tap to its first animation frame.</li>
+  <li>Calculate the median and the 90th percentile for each browser and each scenario.</li>
+</ol>
+<p>Questions about these tests? See <a href="support.html">Support</a>.</p>
+
+<footer>Folio for iPhone · © 2026 low mu labs</footer>
+</main>
+</body>
+</html>
